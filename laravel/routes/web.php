@@ -7,6 +7,7 @@ Route::get('/', function () {
 });
 
 Route::middleware('auth')->group(function () {
+<<<<<<< HEAD
     Route::get('/dashboard', function () {
         return view('dashboard');
     })->name('dashboard');
@@ -48,3 +49,17 @@ Route::middleware('auth')->group(function () {
         return redirect()->route('menus.availability')->with('status', 'Menu dihapus.');
     })->name('menus.destroy');
 });
+=======
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Rute bersama (admin & staff)
+    Route::middleware('role:admin,staff')->group(function () {
+        // Isi rute operasional bersama (misal US-01 s.d. US-06 sesuai kesepakatan tim)
+    });
+
+    // Rute khusus admin
+    Route::middleware('role:admin')->group(function () {
+        // Isi rute khusus admin (misal kelola menu, pengguna, atau laporan sesuai kesepakatan tim)
+    });
+});
+>>>>>>> origin/feat/setup-layout-auth
