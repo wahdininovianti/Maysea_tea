@@ -13,9 +13,15 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('dashboard');
-    })->name('dashboard');
-
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Rute bersama (admin & staff)
+    Route::middleware('role:admin,staff')->group(function () {
+        // Isi rute operasional bersama (misal US-01 s.d. US-06 sesuai kesepakatan tim)
+    });
+
+    // Rute khusus admin
+    Route::middleware('role:admin')->group(function () {
+        // Isi rute khusus admin (misal kelola menu, pengguna, atau laporan sesuai kesepakatan tim)
+    });
 });
