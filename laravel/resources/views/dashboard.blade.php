@@ -7,6 +7,23 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-[#FAF8F5] text-[#1E1918] antialiased">
+    @php
+        $g1Status = old('gerobak_01_status', $g1->status ?? 'aktif');
+        $g1Buka = old('gerobak_01_jam_buka', $g1->jam_buka ?? '08.00 WIB');
+        $g1Tutup = old('gerobak_01_jam_tutup', $g1->jam_tutup ?? '17.00 WIB');
+
+        $g2Status = old('gerobak_02_status', $g2->status ?? 'aktif');
+        $g2Buka = old('gerobak_02_jam_buka', $g2->jam_buka ?? '09.00 WIB');
+        $g2Tutup = old('gerobak_02_jam_tutup', $g2->jam_tutup ?? '17.00 WIB');
+
+        $jamBukaOptions = $jamBukaOptions ?? ['08.00 WIB', '09.00 WIB', '10.00 WIB'];
+        $jamTutupOptions = $jamTutupOptions ?? ['17.00 WIB', '18.00 WIB', '20.00 WIB'];
+
+        $aktifCount = $aktifCount ?? (
+            ($g1Status === 'aktif' ? 1 : 0) + ($g2Status === 'aktif' ? 1 : 0)
+        );
+    @endphp
+
     <div class="min-h-screen flex">
         {{-- Sidebar --}}
         <aside class="w-60 shrink-0 bg-white border-r border-[#EDE8E3] flex flex-col justify-between">
@@ -24,7 +41,7 @@
                             TOKO
                         </div>
                         <a
-                            href="{{ url('/dashboard') }}"
+                            href="{{ route('dashboard') }}"
                             class="flex items-center gap-2.5 rounded-lg bg-[#FDF2F2] px-3 py-2 font-semibold text-[#A61C1C]"
                         >
                             <span>Operasional gerobak</span>
@@ -37,25 +54,25 @@
                         </div>
                         <div class="space-y-0.5">
                             <a
-                                href="{{ url('/menus') }}"
+                                href="{{ route('menus.index') }}"
                                 class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[#2E2726] hover:bg-[#FAF8F5] transition"
                             >
                                 <span>Daftar menu</span>
                             </a>
                             <a
-                                href="{{ url('/menus/create') }}"
+                                href="{{ route('menus.create') }}"
                                 class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[#2E2726] hover:bg-[#FAF8F5] transition"
                             >
                                 <span>Tambah menu</span>
                             </a>
                             <a
-                                href="{{ url('/menus/manage') }}"
+                                href="{{ route('menus.manage') }}"
                                 class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[#2E2726] hover:bg-[#FAF8F5] transition"
                             >
                                 <span>Kelola menu</span>
                             </a>
                             <a
-                                href="{{ url('/menus/availability') }}"
+                                href="{{ route('menus.availability') }}"
                                 class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[#2E2726] hover:bg-[#FAF8F5] transition"
                             >
                                 <span>Hapus / nonaktifkan</span>
@@ -107,7 +124,7 @@
                     </div>
                 </div>
 
-                <form action="{{ url('/logout') }}" method="POST">
+                <form action="{{ route('logout') }}" method="POST">
                     @csrf
                     <button
                         type="submit"
@@ -146,34 +163,57 @@
                     Catat jam buka dan status dua gerobak untuk operasional harian.
                 </p>
 
+                @if (session('status'))
+                    <div class="mt-4 rounded-xl bg-[#EAF7EE] border border-[#CBEAD5] px-4 py-3 text-xs font-medium text-[#1E7E45]">
+                        {{ session('status') }}
+                    </div>
+                @endif
+
+                @if ($errors->any())
+                    <div class="mt-4 rounded-xl bg-[#FBEAEA] border border-[#F5D6D6] px-4 py-3 text-xs text-[#A61C1C]">
+                        <ul class="list-disc list-inside space-y-0.5">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
                     {{-- Form Catatan Hari Ini --}}
                     <div class="lg:col-span-2 rounded-2xl bg-white border border-[#EDE8E3] p-6">
                         <div class="flex items-start justify-between gap-4">
                             <div>
                                 <h2 class="text-sm font-bold text-[#1E1918]">Catatan hari ini</h2>
-                                <p class="text-[11px] text-[#7A716E] mt-0.5">Sabtu, 22 Agustus 2026</p>
+                                <p class="text-[11px] text-[#7A716E] mt-0.5">
+                                    {{ $tanggalHariIni ?? 'Sabtu, 22 Agustus 2026' }}
+                                </p>
                             </div>
                             <span class="rounded-full bg-[#EAF7EE] px-2.5 py-1 text-[11px] font-medium text-[#1E7E45]">
-                                2 gerobak aktif
+                                {{ $aktifCount }} gerobak aktif
                             </span>
                         </div>
 
-                        <form action="{{ url('/dashboard') }}" method="POST" class="mt-5 space-y-4">
+                        <form action="{{ route('dashboard.store') }}" method="POST" class="mt-5 space-y-4">
                             @csrf
 
+                            {{-- Gerobak 01 --}}
                             <div class="rounded-xl bg-[#FAF8F5] border border-[#EFEAE4] p-4">
                                 <div class="flex items-center justify-between gap-3">
                                     <div>
-                                        <div class="text-xs font-bold text-[#1E1918]">Gerobak 01</div>
-                                        <div class="text-[11px] text-[#7A716E]">Depan kedai</div>
+                                        <div class="text-xs font-bold text-[#1E1918]">
+                                            {{ $g1->nama_gerobak ?? 'Gerobak 01' }}
+                                        </div>
+                                        <div class="text-[11px] text-[#7A716E]">
+                                            {{ $g1->lokasi ?? 'Depan kedai' }}
+                                        </div>
                                     </div>
                                     <select
                                         name="gerobak_01_status"
                                         class="rounded-lg border border-[#DCD4CC] bg-white px-3 py-1.5 text-xs text-[#1E1918]"
                                     >
-                                        <option value="aktif" selected>Aktif</option>
-                                        <option value="nonaktif">Nonaktif</option>
+                                        <option value="aktif" @selected($g1Status === 'aktif')>Aktif</option>
+                                        <option value="nonaktif" @selected($g1Status === 'nonaktif')>Nonaktif</option>
                                     </select>
                                 </div>
 
@@ -187,9 +227,9 @@
                                             name="gerobak_01_jam_buka"
                                             class="w-full rounded-lg border border-[#DCD4CC] bg-white px-3 py-2 text-xs text-[#1E1918]"
                                         >
-                                            <option value="08.00 WIB" selected>08.00 WIB</option>
-                                            <option value="09.00 WIB">09.00 WIB</option>
-                                            <option value="10.00 WIB">10.00 WIB</option>
+                                            @foreach ($jamBukaOptions as $jam)
+                                                <option value="{{ $jam }}" @selected($g1Buka === $jam)>{{ $jam }}</option>
+                                            @endforeach
                                         </select>
                                     </div>
                                     <div>
@@ -201,26 +241,31 @@
                                             name="gerobak_01_jam_tutup"
                                             class="w-full rounded-lg border border-[#DCD4CC] bg-white px-3 py-2 text-xs text-[#1E1918]"
                                         >
-                                            <option value="17.00 WIB" selected>17.00 WIB</option>
-                                            <option value="18.00 WIB">18.00 WIB</option>
-                                            <option value="20.00 WIB">20.00 WIB</option>
+                                            @foreach ($jamTutupOptions as $jam)
+                                                <option value="{{ $jam }}" @selected($g1Tutup === $jam)>{{ $jam }}</option>
+                                            @endforeach
                                         </select>
                                     </div>
                                 </div>
                             </div>
 
+                            {{-- Gerobak 02 --}}
                             <div class="rounded-xl bg-[#FAF8F5] border border-[#EFEAE4] p-4">
                                 <div class="flex items-center justify-between gap-3">
                                     <div>
-                                        <div class="text-xs font-bold text-[#1E1918]">Gerobak 02</div>
-                                        <div class="text-[11px] text-[#7A716E]">Area pasar</div>
+                                        <div class="text-xs font-bold text-[#1E1918]">
+                                            {{ $g2->nama_gerobak ?? 'Gerobak 02' }}
+                                        </div>
+                                        <div class="text-[11px] text-[#7A716E]">
+                                            {{ $g2->lokasi ?? 'Area pasar' }}
+                                        </div>
                                     </div>
                                     <select
                                         name="gerobak_02_status"
                                         class="rounded-lg border border-[#DCD4CC] bg-white px-3 py-1.5 text-xs text-[#1E1918]"
                                     >
-                                        <option value="aktif" selected>Aktif</option>
-                                        <option value="nonaktif">Nonaktif</option>
+                                        <option value="aktif" @selected($g2Status === 'aktif')>Aktif</option>
+                                        <option value="nonaktif" @selected($g2Status === 'nonaktif')>Nonaktif</option>
                                     </select>
                                 </div>
 
@@ -234,9 +279,9 @@
                                             name="gerobak_02_jam_buka"
                                             class="w-full rounded-lg border border-[#DCD4CC] bg-white px-3 py-2 text-xs text-[#1E1918]"
                                         >
-                                            <option value="08.00 WIB">08.00 WIB</option>
-                                            <option value="09.00 WIB" selected>09.00 WIB</option>
-                                            <option value="10.00 WIB">10.00 WIB</option>
+                                            @foreach ($jamBukaOptions as $jam)
+                                                <option value="{{ $jam }}" @selected($g2Buka === $jam)>{{ $jam }}</option>
+                                            @endforeach
                                         </select>
                                     </div>
                                     <div>
@@ -248,9 +293,9 @@
                                             name="gerobak_02_jam_tutup"
                                             class="w-full rounded-lg border border-[#DCD4CC] bg-white px-3 py-2 text-xs text-[#1E1918]"
                                         >
-                                            <option value="17.00 WIB" selected>17.00 WIB</option>
-                                            <option value="18.00 WIB">18.00 WIB</option>
-                                            <option value="20.00 WIB">20.00 WIB</option>
+                                            @foreach ($jamTutupOptions as $jam)
+                                                <option value="{{ $jam }}" @selected($g2Tutup === $jam)>{{ $jam }}</option>
+                                            @endforeach
                                         </select>
                                     </div>
                                 </div>
@@ -287,16 +332,20 @@
                         <div class="rounded-2xl bg-white border border-[#EDE8E3] p-5">
                             <h3 class="text-xs font-bold text-[#1E1918]">Catatan terakhir</h3>
                             <p class="text-[11px] text-[#7A716E] mt-0.5 pb-3 border-b border-[#F2ECE6]">
-                                Jumat, 21 Agustus 2026
+                                {{ $catatanTerakhirTanggal ?? 'Jumat, 21 Agustus 2026' }}
                             </p>
                             <div class="mt-3 space-y-2 text-xs text-[#2E2726]">
                                 <div class="flex items-center justify-between">
-                                    <span class="font-medium">Gerobak 01</span>
-                                    <span class="text-[#6E6563]">08.00–17.00 WIB</span>
+                                    <span class="font-medium">{{ $g1->nama_gerobak ?? 'Gerobak 01' }}</span>
+                                    <span class="text-[#6E6563]">
+                                        {{ str_replace(' WIB', '', $g1Buka) }}–{{ $g1Tutup }}
+                                    </span>
                                 </div>
                                 <div class="flex items-center justify-between">
-                                    <span class="font-medium">Gerobak 02</span>
-                                    <span class="text-[#6E6563]">09.00–17.00 WIB</span>
+                                    <span class="font-medium">{{ $g2->nama_gerobak ?? 'Gerobak 02' }}</span>
+                                    <span class="text-[#6E6563]">
+                                        {{ str_replace(' WIB', '', $g2Buka) }}–{{ $g2Tutup }}
+                                    </span>
                                 </div>
                             </div>
                         </div>
