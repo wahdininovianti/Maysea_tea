@@ -22,19 +22,12 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            $user = Auth::user();
-
-            // Contoh jika ingin membedakan berdasarkan role (sesuaikan nama kolom role & rute yang sudah ada)
-            // if ($user && $user->role === 'admin') {
-            //     return redirect()->intended('/');
-            // }
-
-            return redirect()->intended('/');
+            return redirect()->to(route('dashboard') . '#tab-gerobak');
         }
 
-        return back()->withErrors([
-            'email' => 'Email atau password tidak sesuai.',
-        ])->onlyInput('email');
+        return back()
+            ->withErrors(['email' => 'Email atau kata sandi tidak sesuai.'])
+            ->onlyInput('email');
     }
 
     public function logout(Request $request)
@@ -44,6 +37,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/login');
+        return redirect()->route('login');
     }
 }
