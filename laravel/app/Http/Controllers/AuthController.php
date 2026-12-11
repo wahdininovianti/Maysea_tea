@@ -22,7 +22,14 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            return redirect()->intended('/dashboard');
+            $user = Auth::user();
+
+            // Contoh jika ingin membedakan berdasarkan role (sesuaikan nama kolom role & rute yang sudah ada)
+            // if ($user && $user->role === 'admin') {
+            //     return redirect()->intended('/');
+            // }
+
+            return redirect()->intended('/');
         }
 
         return back()->withErrors([
