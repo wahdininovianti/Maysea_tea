@@ -2,7 +2,8 @@
 
 @section('content')
 @php
-    $maxNilai = max(collect($omzetPerJam)->pluck('nilai')->all() ?: [1]);
+    $nilaiJam = collect($omzetPerJam ?? [])->pluck('nilai')->map(fn ($v) => (float) $v)->all();
+    $maxNilai = max(1, ...(empty($nilaiJam) ? [1] : $nilaiJam));
 @endphp
 
 <div class="space-y-6">
@@ -42,7 +43,7 @@
         <div class="rounded-2xl bg-stone-900 p-6 text-white shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-stone-400">Omzet harian</p>
             <p class="mt-2 text-3xl font-bold">
-                Rp{{ number_format($ringkasan['omzet_harian'], 0, ',', '.') }}
+                Rp{{ number_format($ringkasan['omzet_harian'] ?? 0, 0, ',', '.') }}
             </p>
             <p class="mt-2 text-xs text-stone-400">Total penjualan kotor</p>
         </div>
@@ -50,7 +51,7 @@
         <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-red-700">Transaksi</p>
             <p class="mt-2 text-3xl font-bold text-stone-900">
-                {{ $ringkasan['transaksi'] }}
+                {{ $ringkasan['transaksi'] ?? 0 }}
             </p>
             <p class="mt-2 text-xs text-stone-500">Transaksi berstatus lunas</p>
         </div>
@@ -58,7 +59,7 @@
         <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-red-700">Minuman terjual</p>
             <p class="mt-2 text-3xl font-bold text-stone-900">
-                {{ $ringkasan['minuman_terjual'] }}
+                {{ $ringkasan['minuman_terjual'] ?? 0 }}
             </p>
             <p class="mt-2 text-xs text-stone-500">Jumlah gelas terjual</p>
         </div>
@@ -72,19 +73,20 @@
 
             <div class="mt-5 rounded-xl bg-stone-50 p-5">
                 <div class="grid h-48 grid-cols-6 items-end gap-3">
-                    @foreach ($omzetPerJam as $bar)
+                    @foreach ($omzetPerJam ?? [] as $bar)
                         @php
-                            $tinggiPersen = max(15, round(($bar['nilai'] / $maxNilai) * 100));
+                            $nilaiBar = (float) ($bar['nilai'] ?? 0);
+                            $tinggiPersen = max(15, (int) round(($nilaiBar / $maxNilai) * 100));
                         @endphp
                         <div class="flex h-full flex-col items-center justify-end">
                             <span class="mb-1.5 text-[11px] font-medium text-stone-600">
-                                {{ $bar['nilai'] }}
+                                {{ $bar['nilai'] ?? 0 }}
                             </span>
                             <div
                                 style="height: {{ $tinggiPersen }}%"
                                 class="w-9 rounded-t-md {{ !empty($bar['highlight']) ? 'bg-red-800' : 'bg-rose-300' }}"
                             ></div>
-                            <span class="mt-2 text-[11px] text-stone-500">{{ $bar['jam'] }}</span>
+                            <span class="mt-2 text-[11px] text-stone-500">{{ $bar['jam'] ?? '' }}</span>
                         </div>
                     @endforeach
                 </div>
@@ -96,17 +98,19 @@
             <p class="mt-0.5 text-xs text-stone-500">Berdasarkan gelas terjual</p>
 
             <div class="mt-5 divide-y divide-stone-100">
-                @foreach ($menuTerlaris as $menu)
+                @forelse ($menuTerlaris ?? [] as $menu)
                     <div class="flex items-center justify-between py-3.5 first:pt-0 last:pb-0">
                         <div class="flex items-center gap-3">
                             <span class="flex h-7 w-7 items-center justify-center rounded-md bg-rose-50 text-xs font-semibold text-red-800">
-                                {{ $menu['rank'] }}
+                                {{ $menu['rank'] ?? '-' }}
                             </span>
-                            <span class="text-sm font-semibold text-stone-900">{{ $menu['nama'] }}</span>
+                            <span class="text-sm font-semibold text-stone-900">{{ $menu['nama'] ?? '-' }}</span>
                         </div>
-                        <span class="text-xs font-medium text-stone-500">{{ $menu['terjual'] }}</span>
+                        <span class="text-xs font-medium text-stone-500">{{ $menu['terjual'] ?? 0 }}</span>
                     </div>
-                @endforeach
+                @empty
+                    <p class="py-4 text-xs text-stone-500">Belum ada data menu terlaris.</p>
+                @endforelse
             </div>
         </div>
     </div>

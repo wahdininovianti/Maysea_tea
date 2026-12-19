@@ -2,21 +2,29 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Produk;
+use App\Models\Transaksi;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class TransaksiController extends Controller
 {
     public function create()
     {
-        $menus = [
-            ['id' => 1, 'kode' => 'Kopi', 'nama' => 'Kopi Susu Gula Aren', 'harga' => 18000, 'status' => 'Tersedia'],
-            ['id' => 2, 'kode' => 'Teh', 'nama' => 'Es Teh Melati', 'harga' => 10000, 'status' => 'Tersedia'],
-        ];
+        $menus = Produk::where('tersedia', true)
+            ->orderBy('nama_produk')
+            ->get()
+            ->map(function ($produk) {
+                return [
+                    'id' => $produk->id,
+                    'kode' => $produk->kategori ?? 'Menu',
+                    'nama' => $produk->nama_produk,
+                    'harga' => (int) $produk->harga,
+                    'status' => $produk->tersedia ? 'Tersedia' : 'Habis',
+                ];
+            });
 
-        $pesanan = session('pesanan_aktif', [
-            1 => ['id' => 1, 'nama' => 'Kopi Susu Gula Aren', 'harga' => 18000, 'jumlah' => 1],
-            2 => ['id' => 2, 'nama' => 'Es Teh Melati', 'harga' => 10000, 'jumlah' => 1],
-        ]);
+        $pesanan = session('pesanan_aktif', []);
 
         return view('transaksi.catat', compact('menus', 'pesanan'));
     }
@@ -29,10 +37,14 @@ class TransaksiController extends Controller
         foreach ($items as $id => $item) {
             $jumlah = max(0, (int) ($item['jumlah'] ?? 0));
             if ($jumlah > 0) {
+                $produk = Produk::find($id);
+                $nama = $produk->nama_produk ?? ($item['nama'] ?? 'Menu');
+                $harga = isset($produk->harga) ? (int) $produk->harga : (int) ($item['harga'] ?? 0);
+
                 $pesanan[$id] = [
-                    'id' => $id,
-                    'nama' => $item['nama'],
-                    'harga' => (int) $item['harga'],
+                    'id' => (int) $id,
+                    'nama' => $nama,
+                    'harga' => $harga,
                     'jumlah' => $jumlah,
                 ];
             }
@@ -46,7 +58,7 @@ class TransaksiController extends Controller
     public function pembayaran()
     {
         $pesanan = session('pesanan_aktif', []);
-        $totalBayar = collect($pesanan)->sum(fn($item) => $item['harga'] * $item['jumlah']);
+        $totalBayar = collect($pesanan)->sum(fn ($item) => $item['harga'] * $item['jumlah']);
 
         return view('transaksi.pembayaran', compact('pesanan', 'totalBayar'));
     }
@@ -55,6 +67,27 @@ class TransaksiController extends Controller
     {
         $request->validate([
             'metode_pembayaran' => 'required|string',
+            'gerobak_id' => 'nullable|integer',
+        ]);
+
+        $pesanan = session('pesanan_aktif', []);
+
+        if (empty($pesanan)) {
+            return redirect()->route('transaksi.create')
+                ->with('status', 'Belum ada pesanan yang dipilih.');
+        }
+
+        $totalHarga = collect($pesanan)->sum(fn ($item) => $item['harga'] * $item['jumlah']);
+        $kodeTransaksi = 'TRX-' . now()->format('md') . '-' . str_pad((string) (Transaksi::count() + 1), 3, '0', STR_PAD_LEFT);
+
+        Transaksi::create([
+            'kode_transaksi' => $kodeTransaksi,
+            'gerobak_id' => $request->input('gerobak_id'),
+            'user_id' => auth()->id(),
+            'items' => array_values($pesanan),
+            'total_harga' => $totalHarga,
+            'metode_pembayaran' => $request->input('metode_pembayaran'),
+            'status' => 'Lunas',
         ]);
 
         session()->forget('pesanan_aktif');
@@ -65,42 +98,87 @@ class TransaksiController extends Controller
 
     public function riwayat(Request $request)
     {
-        $tanggal = $request->input('tanggal', '2026-08-22');
+        $tanggal = $request->input('tanggal', now()->toDateString());
 
-        $transaksiList = [
-            ['id' => 'TRX-0822-038', 'waktu' => '14.32 WIB', 'gerobak' => 'Gerobak 01', 'total' => 38000, 'status' => 'Lunas', 'ada_detail' => true],
-            ['id' => 'TRX-0822-037', 'waktu' => '14.17 WIB', 'gerobak' => 'Gerobak 02', 'total' => 20000, 'status' => 'Lunas', 'ada_detail' => false],
-            ['id' => 'TRX-0822-036', 'waktu' => '13.56 WIB', 'gerobak' => 'Gerobak 01', 'total' => 28000, 'status' => 'Lunas', 'ada_detail' => false],
-            ['id' => 'TRX-0822-035', 'waktu' => '13.42 WIB', 'gerobak' => 'Gerobak 02', 'total' => 16000, 'status' => 'Lunas', 'ada_detail' => false],
-        ];
+        $transaksiList = Transaksi::with('gerobak')
+            ->whereDate('created_at', $tanggal)
+            ->latest()
+            ->get()
+            ->map(function ($trx) {
+                return [
+                    'id' => $trx->kode_transaksi,
+                    'waktu' => Carbon::parse($trx->created_at)->format('H.i') . ' WIB',
+                    'gerobak' => $trx->gerobak->nama_gerobak ?? ('Gerobak ' . ($trx->gerobak_id ?? '-')),
+                    'total' => (int) $trx->total_harga,
+                    'status' => $trx->status,
+                    'ada_detail' => !empty($trx->items),
+                    'items' => $trx->items ?? [],
+                ];
+            });
 
         return view('transaksi.riwayat', compact('tanggal', 'transaksiList'));
     }
 
     public function laporan(Request $request)
     {
-        $tanggal = $request->input('tanggal', '2026-08-22');
+        $tanggal = $request->input('tanggal', now()->toDateString());
+
+        $transaksis = Transaksi::whereDate('created_at', $tanggal)->get();
+
+        $minumanTerjual = 0;
+        $rekapMenu = [];
+
+        foreach ($transaksis as $trx) {
+            foreach (($trx->items ?? []) as $item) {
+                $qty = (int) ($item['jumlah'] ?? 0);
+                $namaMenu = $item['nama'] ?? 'Menu';
+                $minumanTerjual += $qty;
+                $rekapMenu[$namaMenu] = ($rekapMenu[$namaMenu] ?? 0) + $qty;
+            }
+        }
+
+        arsort($rekapMenu);
 
         $ringkasan = [
-            'omzet_harian' => 1052000,
-            'transaksi' => 38,
-            'minuman_terjual' => 65,
+            'omzet_harian' => (int) $transaksis->sum('total_harga'),
+            'transaksi' => $transaksis->count(),
+            'minuman_terjual' => $minumanTerjual,
         ];
 
-        $omzetPerJam = [
-            ['jam' => '08.00', 'nilai' => 96, 'highlight' => false],
-            ['jam' => '10.00', 'nilai' => 164, 'highlight' => false],
-            ['jam' => '12.00', 'nilai' => 284, 'highlight' => true],
-            ['jam' => '14.00', 'nilai' => 208, 'highlight' => false],
-            ['jam' => '16.00', 'nilai' => 196, 'highlight' => false],
-            ['jam' => '17.00', 'nilai' => 104, 'highlight' => false],
-        ];
+        $jamSlots = ['08.00', '10.00', '12.00', '14.00', '16.00', '17.00'];
+        $maxNilai = max(1, ...array_map(function ($slot) use ($transaksis) {
+            $jamInt = (int) substr($slot, 0, 2);
+            return (int) $transaksis->filter(fn ($t) => (int) $t->created_at->format('H') === $jamInt)->sum('total_harga');
+        }, $jamSlots));
 
-        $menuTerlaris = [
-            ['rank' => '01', 'nama' => 'Kopi Susu Gula Aren', 'terjual' => '22 gelas'],
-            ['rank' => '02', 'nama' => 'Es Teh Melati', 'terjual' => '16 gelas'],
-            ['rank' => '03', 'nama' => 'Teh Lemon', 'terjual' => '11 gelas'],
-        ];
+        $omzetPerJam = collect($jamSlots)->map(function ($slot) use ($transaksis, $maxNilai) {
+            $jamInt = (int) substr($slot, 0, 2);
+            $totalJam = (int) $transaksis->filter(fn ($t) => (int) $t->created_at->format('H') === $jamInt)->sum('total_harga');
+            $persen = (int) round(($totalJam / $maxNilai) * 100);
+
+            return [
+                'jam' => $slot,
+                'nilai' => $persen,
+                'nominal' => $totalJam,
+                'highlight' => $totalJam > 0 && $totalJam === $maxNilai,
+            ];
+        })->all();
+
+        $menuTerlaris = collect($rekapMenu)
+            ->take(3)
+            ->values()
+            ->map(function ($qty, $nama) {
+                return [
+                    'rank' => '01',
+                    'nama' => $nama,
+                    'terjual' => $qty . ' gelas',
+                ];
+            })->all();
+
+        foreach ($menuTerlaris as $idx => &$row) {
+            $row['rank'] = str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT);
+        }
+        unset($row);
 
         return view('laporan.penjualan', compact('tanggal', 'ringkasan', 'omzetPerJam', 'menuTerlaris'));
     }

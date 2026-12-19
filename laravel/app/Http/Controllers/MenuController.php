@@ -2,170 +2,155 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Produk;
 use Illuminate\Http\Request;
 
 class MenuController extends Controller
 {
-    private function defaultMenus(): array
-    {
-        return [
-            ['id' => 1, 'kode' => 'MK01', 'nama' => 'Es Teh Manis', 'harga' => 5000, 'status' => 'Tersedia'],
-            ['id' => 2, 'kode' => 'KP01', 'nama' => 'Kopi Susu Gula Aren', 'harga' => 12000, 'status' => 'Tersedia'],
-        ];
-    }
-
-    private function getMenusFromSession(): array
-    {
-        if (! session()->has('maysie_menus')) {
-            session(['maysie_menus' => $this->defaultMenus()]);
-        }
-
-        return session('maysie_menus', []);
-    }
-
-    private function saveMenusToSession(array $menus): void
-    {
-        session(['maysie_menus' => array_values($menus)]);
-    }
-
     public function index()
     {
-        return redirect()->to(route('dashboard') . '#tab-daftar-menu');
+        $menus = Produk::orderBy('nama_produk')->get();
+
+        return view('menus.index', compact('menus'));
     }
 
     public function create()
     {
-        return redirect()->to(route('dashboard') . '#tab-tambah-menu');
+        return view('menus.create');
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'kode' => ['nullable', 'string', 'max:20'],
-            'nama' => ['required', 'string', 'max:100'],
+            'nama_produk' => ['nullable', 'string', 'max:100'],
+            'nama' => ['nullable', 'string', 'max:100'],
+            'kategori' => ['nullable', 'string', 'max:50'],
             'harga' => ['required', 'numeric', 'min:0'],
+            'tersedia' => ['nullable', 'boolean'],
         ]);
 
-        $menus = $this->getMenusFromSession();
-        $nextId = empty($menus) ? 1 : (max(array_column($menus, 'id')) + 1);
+        $namaProduk = $data['nama_produk'] ?? $data['nama'] ?? null;
 
-        $menus[] = [
-            'id' => $nextId,
-            'kode' => $data['kode'] ?: ('MN' . str_pad((string) $nextId, 2, '0', STR_PAD_LEFT)),
-            'nama' => $data['nama'],
+        if (! $namaProduk) {
+            return back()
+                ->withInput()
+                ->withErrors(['nama_produk' => 'Nama produk wajib diisi.']);
+        }
+
+        $produk = Produk::create([
+            'nama_produk' => $namaProduk,
+            'kategori' => $data['kategori'] ?? 'Minuman',
             'harga' => (int) $data['harga'],
-            'status' => 'Tersedia',
-        ];
-
-        $this->saveMenusToSession($menus);
+            'tersedia' => array_key_exists('tersedia', $data) ? (bool) $data['tersedia'] : true,
+        ]);
 
         return redirect()
-            ->to(route('dashboard') . '#tab-daftar-menu')
-            ->with('active_tab', 'daftar-menu')
-            ->with('success', 'Menu "' . $data['nama'] . '" berhasil ditambahkan.');
+            ->route('menus.index')
+            ->with('success', 'Menu "' . $produk->nama_produk . '" berhasil ditambahkan.');
     }
 
     public function manage()
     {
-        return redirect()->to(route('dashboard') . '#tab-kelola-menu');
+        $menus = Produk::orderBy('nama_produk')->get();
+
+        return view('menus.manage', compact('menus'));
     }
 
     public function update(Request $request, $menu)
     {
         $data = $request->validate([
-            'nama' => ['required', 'string', 'max:100'],
+            'nama_produk' => ['nullable', 'string', 'max:100'],
+            'nama' => ['nullable', 'string', 'max:100'],
+            'kategori' => ['nullable', 'string', 'max:50'],
             'harga' => ['required', 'numeric', 'min:0'],
+            'tersedia' => ['nullable', 'boolean'],
         ]);
 
-        $menus = $this->getMenusFromSession();
-        $ditemukan = false;
+        $produk = Produk::find($menu);
+        $tab = $request->input('redirect_tab');
 
-        foreach ($menus as &$item) {
-            if ((string) $item['id'] === (string) $menu) {
-                $item['nama'] = $data['nama'];
-                $item['harga'] = (int) $data['harga'];
-                $ditemukan = true;
-                break;
+        if (! $produk) {
+            if ($tab) {
+                return redirect()
+                    ->to(route('dashboard') . '#tab-' . $tab)
+                    ->with('active_tab', $tab)
+                    ->with('error', 'Menu tidak ditemukan.');
             }
-        }
-        unset($item);
 
-        if (! $ditemukan) {
             return redirect()
-                ->to(route('dashboard') . '#tab-kelola-menu')
-                ->with('active_tab', 'kelola-menu')
+                ->route('menus.manage')
                 ->with('error', 'Menu tidak ditemukan.');
         }
 
-        $this->saveMenusToSession($menus);
+        $namaProduk = $data['nama_produk'] ?? $data['nama'] ?? $produk->nama_produk;
+
+        $updateData = [
+            'nama_produk' => $namaProduk,
+            'harga' => (int) $data['harga'],
+        ];
+
+        if (! empty($data['kategori'])) {
+            $updateData['kategori'] = $data['kategori'];
+        }
+
+        if (array_key_exists('tersedia', $data)) {
+            $updateData['tersedia'] = (bool) $data['tersedia'];
+        }
+
+        $produk->update($updateData);
+
+        if ($tab) {
+            return redirect()
+                ->to(route('dashboard') . '#tab-' . $tab)
+                ->with('active_tab', $tab)
+                ->with('success', 'Menu berhasil diperbarui.');
+        }
 
         return redirect()
-            ->to(route('dashboard') . '#tab-kelola-menu')
-            ->with('active_tab', 'kelola-menu')
+            ->route('menus.manage')
             ->with('success', 'Menu berhasil diperbarui.');
     }
 
     public function availability()
     {
-        return redirect()->to(route('dashboard') . '#tab-status-menu');
+        $menus = Produk::orderBy('nama_produk')->get();
+
+        return view('menus.index', compact('menus'));
     }
 
-    public function toggle($menu)
+    public function toggle(Request $request, $menu)
     {
-        $menus = $this->getMenusFromSession();
-        $ditemukan = false;
+        $produk = Produk::find($menu);
 
-        foreach ($menus as &$item) {
-            if ((string) $item['id'] === (string) $menu) {
-                $item['status'] = ($item['status'] ?? 'Tersedia') === 'Tersedia'
-                    ? 'Nonaktif'
-                    : 'Tersedia';
-                $ditemukan = true;
-                break;
-            }
-        }
-        unset($item);
-
-        $tab = request('redirect_tab', 'status-menu');
-
-        if (! $ditemukan) {
+        if (! $produk) {
             return redirect()
-                ->to(route('dashboard') . '#tab-' . $tab)
-                ->with('active_tab', $tab)
+                ->route('menus.index')
                 ->with('error', 'Menu tidak ditemukan.');
         }
 
-        $this->saveMenusToSession($menus);
+        $produk->update([
+            'tersedia' => ! (bool) $produk->tersedia,
+        ]);
 
         return redirect()
-            ->to(route('dashboard') . '#tab-' . $tab)
-            ->with('active_tab', $tab)
+            ->route('menus.index')
             ->with('success', 'Status ketersediaan menu berhasil diubah.');
     }
 
-    public function destroy($menu)
+    public function destroy(Request $request, $menu)
     {
-        $menus = $this->getMenusFromSession();
-        $awal = count($menus);
+        $produk = Produk::find($menu);
 
-        $menus = array_filter($menus, function ($item) use ($menu) {
-            return (string) ($item['id'] ?? '') !== (string) $menu;
-        });
-
-        $tab = request('redirect_tab', 'status-menu');
-
-        if (count($menus) === $awal) {
+        if (! $produk) {
             return redirect()
-                ->to(route('dashboard') . '#tab-' . $tab)
-                ->with('active_tab', $tab)
+                ->route('menus.index')
                 ->with('error', 'Menu tidak ditemukan atau sudah dihapus.');
         }
 
-        $this->saveMenusToSession($menus);
+        $produk->delete();
 
         return redirect()
-            ->to(route('dashboard') . '#tab-' . $tab)
-            ->with('active_tab', $tab)
+            ->route('menus.index')
             ->with('success', 'Menu berhasil dihapus.');
     }
 }
