@@ -8,35 +8,35 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body style="margin: 0; min-height: 100vh; background-color: #FAF8F5; color: #1E1918; display: flex; align-items: center; justify-content: center; padding: 16px; font-family: system-ui, -apple-system, sans-serif;">
-    <div style="width: 100%; max-width: 340px; background-color: #FFFFFF; border: 1px solid #EDE8E3; border-radius: 18px; padding: 20px 22px; box-shadow: 0 2px 10px rgba(0,0,0,0.03);">
-        <div style="display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A61C1C;">
-            <span style="display: inline-block; width: 12px; height: 2px; background-color: #A61C1C;"></span>
+<body class="min-h-screen bg-[#FAF8F5] text-[#1E1918] flex items-center justify-center p-4 font-sans">
+    <div class="w-full max-w-sm rounded-2xl border border-[#EDE8E3] bg-white p-6 shadow-sm">
+        <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#9E2A2B]">
+            <span class="inline-block h-[2px] w-3.5 bg-[#9E2A2B]"></span>
             <span>MAYSIE KOPI &amp; TEH</span>
         </div>
 
-        <h1 style="margin: 8px 0 0; font-size: 20px; font-weight: 700; line-height: 1.25; color: #1E1918;">
+        <h1 class="mt-2 text-xl font-bold leading-snug text-[#1E1918]">
             Masuk ke akun
         </h1>
-        <p style="margin: 4px 0 0; font-size: 11.5px; line-height: 1.45; color: #786F6D;">
+        <p class="mt-1 text-xs leading-relaxed text-[#6E655F]">
             Gunakan email dan kata sandi untuk mengakses dashboard dan menu.
         </p>
 
         @if ($errors->any())
-            <div style="margin-top: 12px; border-radius: 10px; border: 1px solid #FECACA; background-color: #FEF2F2; padding: 8px 10px; font-size: 11.5px; color: #991B1B;">
-                <ul style="margin: 0; padding-left: 16px;">
-                    @foreach ($errors->all() as $err)
-                        <li>{{ $err }}</li>
+            <div class="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+                <ul class="list-disc list-inside space-y-0.5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
                     @endforeach
                 </ul>
             </div>
         @endif
 
-        <form action="{{ route('login.post') }}" method="POST" style="margin-top: 14px;">
+        <form action="{{ route('login.post') }}" method="POST" class="mt-4 space-y-3.5">
             @csrf
 
-            <div style="margin-bottom: 11px;">
-                <label for="email" style="display: block; font-size: 11.5px; font-weight: 600; color: #2E2726; margin-bottom: 4px;">
+            <div>
+                <label for="email" class="mb-1 block text-xs font-semibold text-[#2E2726]">
                     Email
                 </label>
                 <input
@@ -48,12 +48,12 @@
                     autofocus
                     autocomplete="username"
                     placeholder="nama@email.com"
-                    style="width: 100%; box-sizing: border-box; border-radius: 10px; border: 1px solid #DFD8D0; background-color: #FFFFFF; padding: 7px 10px; font-size: 12px; color: #1E1918; outline: none;"
+                    class="w-full rounded-xl border border-[#DFD8D0] bg-white px-3 py-2 text-xs text-[#1E1918] placeholder-[#8E8680] focus:border-[#9E2A2B] focus:outline-none"
                 >
             </div>
 
-            <div style="margin-bottom: 11px;">
-                <label for="password" style="display: block; font-size: 11.5px; font-weight: 600; color: #2E2726; margin-bottom: 4px;">
+            <div>
+                <label for="password" class="mb-1 block text-xs font-semibold text-[#2E2726]">
                     Password
                 </label>
                 <input
@@ -63,20 +63,24 @@
                     required
                     autocomplete="current-password"
                     placeholder="Masukkan password"
-                    style="width: 100%; box-sizing: border-box; border-radius: 10px; border: 1px solid #DFD8D0; background-color: #FFFFFF; padding: 7px 10px; font-size: 12px; color: #1E1918; outline: none;"
+                    class="w-full rounded-xl border border-[#DFD8D0] bg-white px-3 py-2 text-xs text-[#1E1918] placeholder-[#8E8680] focus:border-[#9E2A2B] focus:outline-none"
                 >
             </div>
 
-            <div style="margin-bottom: 14px;">
-                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: #2E2726; cursor: pointer;">
-                    <input type="checkbox" name="remember" style="width: 13px; height: 13px; accent-color: #A61C1C; cursor: pointer;">
+            <div class="pt-0.5">
+                <label class="inline-flex items-center gap-2 text-xs text-[#2E2726] cursor-pointer">
+                    <input
+                        type="checkbox"
+                        name="remember"
+                        class="h-3.5 w-3.5 rounded border-[#DFD8D0] text-[#9E2A2B] focus:ring-[#9E2A2B]"
+                    >
                     <span>Ingat saya</span>
                 </label>
             </div>
 
             <button
                 type="submit"
-                style="width: 100%; border: none; border-radius: 10px; background-color: #A61C1C; padding: 8px 12px; font-size: 12.5px; font-weight: 600; color: #FFFFFF; cursor: pointer;"
+                class="w-full rounded-xl bg-[#9E2A2B] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#822223] cursor-pointer"
             >
                 Masuk
             </button>

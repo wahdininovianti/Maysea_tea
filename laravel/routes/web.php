@@ -13,9 +13,16 @@ Route::get('/', function () {
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::middleware('auth')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::middleware(['auth'])->group(function () {
+    Route::get('/operasional', function () {
+        return view('operasional.index');
+    })->name('operasional.index');
+
+    Route::get('/pengguna', function () {
+        return view('pengguna.index');
+    })->name('pengguna.index');
 
     // Rute bersama (admin & staff)
     Route::middleware('role:admin,staff')->group(function () {

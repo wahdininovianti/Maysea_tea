@@ -3,8 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Maysea Tea')</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @endif
+    <style>
+        :root {
+            --maysie-bg: #FAF8F5;
+            --maysie-surface: #FFFFFF;
+            --maysie-border: #EDE8E3;
+            --maysie-accent: #9E2A2B;
+            --maysie-text: #2E2726;
+        }
+
+        body {
+            background-color: var(--maysie-bg);
+            color: var(--maysie-text);
+        }
+
+        .sidebar-link.active,
+        .sidebar-link[aria-current="page"] {
+            background-color: #FDF2F2;
+            color: var(--maysie-accent);
+            font-weight: 600;
+        }
+    </style>
 </head>
 <body class="bg-[#FAF8F5] text-[#2E2726] antialiased">
     <div class="min-h-screen flex">
