@@ -9,7 +9,7 @@
 </head>
 
 <body class="min-h-screen bg-[#FAF8F5] text-[#1E1918] flex items-center justify-center p-4 font-sans">
-    <div class="w-full max-w-sm rounded-2xl border border-[#EDE8E3] bg-white p-6 shadow-sm">
+    <div class="w-full max-w-sm mx-auto rounded-2xl border border-[#EDE8E3] bg-white p-6 shadow-sm" style="max-width: 24rem;">
         <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#9E2A2B]">
             <span class="inline-block h-[2px] w-3.5 bg-[#9E2A2B]"></span>
             <span>MAYSIE KOPI &amp; TEH</span>
